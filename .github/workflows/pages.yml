@@ -45,6 +45,13 @@ jobs:
           sudo install /tmp/hugo /usr/local/bin/hugo
           hugo version
 
+      - name: Refresh GitHub activity
+        continue-on-error: true
+        working-directory: src/site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/github-activity.py
+
       - name: Build
         run: |
           hugo --source src/site --destination "$GITHUB_WORKSPACE/_site" --cleanDestinationDir
