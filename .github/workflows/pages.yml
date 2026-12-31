@@ -1,5 +1,9 @@
 name: Publish vellie.ru
 
+# vellie.ru — зеркало velie.ru: лендинг из Laboratory/velie-src, иконки из
+# Laboratory/velie-site. Личный сайт переезжает на vellielab.ru; пока новый
+# домен не поднялся, статьи остаются здесь по старым адресам /blog/.
+
 on:
   push:
     branches: [main]
@@ -37,6 +41,20 @@ jobs:
           path: src
           persist-credentials: false
 
+      - name: Checkout landing sources
+        uses: actions/checkout@v4
+        with:
+          repository: Laboratory/velie-src
+          ssh-key: ${{ secrets.VELIE_SRC_KEY }}
+          path: velie-src
+          persist-credentials: false
+
+      - name: Checkout landing icons
+        uses: actions/checkout@v4
+        with:
+          repository: Laboratory/velie-site
+          path: velie-site
+
       - name: Install Hugo
         run: |
           curl -sSLo /tmp/hugo.tar.gz \
@@ -55,9 +73,13 @@ jobs:
       - name: Build
         run: |
           hugo --source src/site --destination "$GITHUB_WORKSPACE/_site" --cleanDestinationDir
+          # лендинг ложится поверх: главная — лаборатория, /blog/ не тронут
+          rsync -a --exclude tools --exclude package.json velie-src/site/ _site/
+          mkdir -p _site/images
+          rsync -a velie-site/images/favicon _site/images/
           cp site/CNAME _site/
           touch _site/.nojekyll
-          echo "site $(git -C src rev-parse --short HEAD)" > _site/version.txt
+          echo "site $(git -C velie-src rev-parse --short HEAD), blog $(git -C src rev-parse --short HEAD)" > _site/version.txt
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
